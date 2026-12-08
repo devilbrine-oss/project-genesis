@@ -1,0 +1,213 @@
+# PROJECT GENESIS — AGENT DEVELOPMENT SPECIFICATION
+
+## 1. Project Vision
+
+Build Project Genesis: an artificial learning creature that starts with almost no learned knowledge and is placed inside a simulated environment.
+
+The creature must explore its environment, observe its surroundings, take actions, experience consequences, learn from rewards, and gradually improve its behaviour.
+
+The goal is to observe the development of learned behaviour from an initially random policy.
+
+This is an experimental artificial-life and reinforcement-learning project, not a conventional chatbot.
+
+## 2. Core Philosophy
+
+- Start with a randomly initialized neural network.
+- Do not use pretrained model weights for the initial creature.
+- Do not give the creature a map of the environment.
+- Do not hardcode a route or solution to the tasks.
+- Let the creature discover useful behaviour through interaction.
+- Record its experiences and training progress.
+- Make the simulation observable so the developer can watch its behaviour.
+- Keep the human developer in control of important changes.
+
+Important distinction: Genesis does not start with literally zero information. Its sensors, action space, neural-network architecture, learning algorithm, and reward rules are designed by us. Its learned policy starts untrained.
+
+## 3. Initial Technology Stack
+
+Use:
+
+- Python for the main application.
+- Pygame for visualization.
+- Pymunk for physics, gravity, collisions, and movement.
+- PyTorch for the neural network.
+- Gymnasium for the environment interface.
+- Stable-Baselines3 for initial reinforcement-learning experiments.
+- SQLite for experiment and progress records.
+- Docker for isolated execution.
+- Git for version control.
+
+Keep the architecture modular so components can be replaced later.
+
+## 4. Initial Environment
+
+Create a 2D physics-based world.
+
+The initial environment should contain:
+
+- A ground surface.
+- Gravity.
+- Walls and obstacles.
+- A small artificial creature.
+- Food objects.
+- An energy or survival system.
+- Collision detection.
+- A simple visual interface.
+
+The environment should support restarting and resetting episodes.
+
+Start simple. Do not introduce complicated biological simulations, 3D graphics, or unnecessary features in the first version.
+
+## 5. The Artificial Creature
+
+Create a basic creature with:
+
+- Position and velocity.
+- A simple physical body.
+- Basic environmental sensors.
+- A small neural network.
+- A defined action space.
+
+Initial possible actions:
+
+- Move left.
+- Move right.
+- Jump.
+- Do nothing.
+
+Initial observations may include:
+
+- Its position and velocity.
+- Distance to nearby objects.
+- Ground contact.
+- Food direction and distance when detectable.
+- Remaining energy.
+
+Do not give the creature a complete map or direct access to hidden environment information.
+
+## 6. Learning System
+
+Initialize neural-network weights randomly.
+
+The creature must interact with the environment through this loop:
+
+OBSERVE → DECIDE → ACT → RECEIVE FEEDBACK → LEARN → REPEAT
+
+Use reinforcement learning for the initial experiment.
+
+Track:
+
+- Episode reward.
+- Survival duration.
+- Food collected.
+- Successful actions.
+- Failed attempts.
+- Learning progress.
+- Policy checkpoints.
+
+Show whether performance improves over time.
+
+Do not artificially increase its performance metrics or hardcode success.
+
+## 7. Memory and Persistence
+
+Save:
+
+- Training progress.
+- Model checkpoints.
+- Experiment configuration.
+- Episode statistics.
+- Important environment settings.
+
+Use SQLite for experiment records and appropriate model files for neural-network checkpoints.
+
+The application must support restarting without accidentally losing previous training progress.
+
+## 8. Visualization
+
+Build a live simulation interface.
+
+The developer should be able to observe:
+
+- The creature moving.
+- Gravity and collisions.
+- Food and obstacles.
+- Its current energy.
+- Its actions.
+- Episode count.
+- Training progress.
+- Performance graphs.
+
+Provide controls to start, pause, reset, and stop the simulation.
+
+## 9. Safety and Human Approval
+
+The agent must run inside an isolated environment.
+
+Requirements:
+
+- Do not run Docker in privileged mode.
+- Do not mount the host filesystem unnecessarily.
+- Do not expose credentials or environment secrets.
+- Disable unrestricted network access for the simulation.
+- Apply CPU, RAM, and execution-time limits.
+- Keep the supervisor and permission system outside the creature's control.
+- Do not allow the creature to modify its own security restrictions.
+- Require human approval before architecture changes, permission changes, persistent deployment, or external actions.
+- Preserve checkpoints and support rollback.
+
+Genesis may eventually propose improvements, but it must not approve or deploy its own modifications.
+
+## 10. Development Phases
+
+### Phase 1 — Environment
+Build the 2D world with physics, gravity, objects, and visualization.
+
+### Phase 2 — Creature
+Create the physical creature, observations, and actions.
+
+### Phase 3 — Learning
+Connect the neural network and reinforcement-learning system.
+
+### Phase 4 — Memory
+Save checkpoints, statistics, and experiment history.
+
+### Phase 5 — Evaluation
+Test whether Genesis learns, improves, and generalizes to unfamiliar layouts.
+
+### Phase 6 — Controlled Self-Improvement
+Allow Genesis to propose changes to its learning system. Test changes independently and require developer approval before accepting them.
+
+## 11. First Milestone
+
+The first deliverable is NOT a fully autonomous AI.
+
+It is a working simulation where:
+
+1. A creature appears in a 2D environment.
+2. Gravity affects its body.
+3. It can observe and interact with its surroundings.
+4. Its initial behaviour is untrained.
+5. It can learn through repeated experience.
+6. The developer can watch its progress.
+7. Training can be saved and resumed.
+
+## 12. Instructions to the Development Agent
+
+Before writing code:
+
+1. Inspect the existing repository and development environment.
+2. Identify existing code and dependencies.
+3. Prepare a clear implementation plan.
+4. Avoid overwriting or deleting existing work.
+5. Build incrementally, testing each phase.
+6. Document setup and execution instructions.
+7. Report completed features and remaining limitations honestly.
+
+Do not pretend a feature works unless it has been tested.
+
+Prioritize a small, working, measurable experiment over a large unfinished architecture.
+
+**Project name: GENESIS**
+
+**Core objective: Observe how an initially untrained artificial creature learns to interact with an unfamiliar physics-based environment.**
