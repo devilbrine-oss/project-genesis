@@ -151,8 +151,8 @@ def main() -> None:
     ):
         from genesis.self_improve import (
             apply_approved_proposal,
+            evaluate_proposal_in_sandbox,
             propose_improvement,
-            test_proposal_independently,
         )
         from genesis.storage import ExperimentStore
 
@@ -167,7 +167,7 @@ def main() -> None:
                 f"{p.current_value} -> {p.proposed_value} ({p.rationale})"
             )
         if args.test_proposal is not None:
-            p = test_proposal_independently(
+            p = evaluate_proposal_in_sandbox(
                 store,
                 args.test_proposal,
                 base_config=WorldConfig(seed=args.seed),

@@ -102,7 +102,7 @@ def propose_improvement(
     )
 
 
-def test_proposal_independently(
+def evaluate_proposal_in_sandbox(
     store: ExperimentStore,
     proposal_id: int,
     *,
