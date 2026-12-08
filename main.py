@@ -56,6 +56,17 @@ def main() -> None:
         action="store_true",
         help="Print saved Phase 4 experiment and episode statistics from SQLite",
     )
+    parser.add_argument(
+        "--evaluate",
+        action="store_true",
+        help="Run Phase 5 evaluation comparing untrained vs trained policy on standard & unfamiliar layouts",
+    )
+    parser.add_argument(
+        "--eval-episodes",
+        type=int,
+        default=5,
+        help="Number of episodes per layout during evaluation (default: 5)",
+    )
     parser.add_argument("--seed", type=int, default=None, help="Random seed")
     parser.add_argument("--db-path", type=str, default="data/genesis.db", help="SQLite DB path")
     parser.add_argument(
@@ -79,6 +90,27 @@ def main() -> None:
             print(
                 f"  Ep {r.episode}: reward={r.reward:+.2f}, steps={r.survival_steps}, "
                 f"food={r.food_collected}, ok={r.successful_actions}, fail={r.failed_actions}"
+            )
+        return
+
+    if args.evaluate:
+        from pathlib import Path
+        from genesis.eval import run_evaluation
+
+        ckpt = Path(args.checkpoint_dir) / "genesis_latest.zip"
+        report = run_evaluation(
+            ckpt,
+            base_config=WorldConfig(seed=args.seed),
+            episodes=args.eval_episodes,
+            seed=args.seed if args.seed is not None else 100,
+        )
+        print("Phase 5 Evaluation Report:")
+        for m in [report.baseline_standard, report.trained_standard, *report.trained_unfamiliar]:
+            print(
+                f"  [{m.policy_name:16s} | {m.layout_name:14s}] "
+                f"mean_reward={m.mean_reward:+.2f}, "
+                f"mean_steps={m.mean_survival_steps:.1f}, "
+                f"mean_food={m.mean_food_collected:.2f}"
             )
         return
 

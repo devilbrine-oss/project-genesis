@@ -2,6 +2,7 @@
 
 from genesis.config import WorldConfig
 from genesis.env import GenesisEnv
+from genesis.eval import EvaluationReport, LayoutMetrics, run_evaluation
 from genesis.sensors import CreatureSensors
 from genesis.storage import EpisodeRecord, ExperimentStore
 from genesis.world import GenesisWorld

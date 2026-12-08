@@ -9,6 +9,7 @@ Implemented:
 - **Phase 2 (Creature & Gymnasium):** Local creature sensors (`genesis/sensors.py`) and `GenesisEnv` (`genesis/env.py`) with `Discrete(4)` actions and `Box(-1.0, 1.0, shape=(18,))` observations.
 - **Phase 3 (Learning):** Randomly initialized PPO neural network via Stable-Baselines3 & PyTorch (`genesis/trainer.py`) with live performance graph in Pygame.
 - **Phase 4 (Memory & Persistence):** SQLite experiment & episode tracking (`genesis/storage.py`) plus automatic policy checkpointing and `--resume` support.
+- **Phase 5 (Evaluation):** Baseline vs trained comparison and unfamiliar-layout generalization tests (`genesis/eval.py`, `--evaluate`).
 - **Docker Isolation:** Non-privileged `Dockerfile` (non-root `genesis` user, headless SDL).
 
 ## Setup & Execution
@@ -34,6 +35,12 @@ Run headless RL training:
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --headless --timesteps 5000 --seed 42
+```
+
+Run Phase 5 evaluation (standard vs unfamiliar layouts):
+
+```powershell
+.\.venv\Scripts\python.exe main.py --evaluate --eval-episodes 5 --seed 42
 ```
 
 Run tests:
