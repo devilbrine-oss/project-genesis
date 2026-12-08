@@ -10,6 +10,7 @@ Implemented:
 - **Phase 3 (Learning):** Randomly initialized PPO neural network via Stable-Baselines3 & PyTorch (`genesis/trainer.py`) with live performance graph in Pygame.
 - **Phase 4 (Memory & Persistence):** SQLite experiment & episode tracking (`genesis/storage.py`) plus automatic policy checkpointing and `--resume` support.
 - **Phase 5 (Evaluation):** Baseline vs trained comparison and unfamiliar-layout generalization tests (`genesis/eval.py`, `--evaluate`).
+- **Phase 6 (Controlled Self-Improvement):** Bounded RL hyperparameter proposals (`genesis/self_improve.py`), isolated sandbox testing, and explicit human supervisor approval (`--propose`, `--test-proposal`, `--approve-proposal`, `--reject-proposal`).
 - **Docker Isolation:** Non-privileged `Dockerfile` (non-root `genesis` user, headless SDL).
 
 ## Setup & Execution
@@ -41,6 +42,15 @@ Run Phase 5 evaluation (standard vs unfamiliar layouts):
 
 ```powershell
 .\.venv\Scripts\python.exe main.py --evaluate --eval-episodes 5 --seed 42
+```
+
+Run Phase 6 controlled self-improvement (propose -> isolated test -> human approval):
+
+```powershell
+.\.venv\Scripts\python.exe main.py --propose
+.\.venv\Scripts\python.exe main.py --test-proposal 1
+.\.venv\Scripts\python.exe main.py --list-proposals
+.\.venv\Scripts\python.exe main.py --approve-proposal 1
 ```
 
 Run tests:

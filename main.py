@@ -67,6 +67,34 @@ def main() -> None:
         default=5,
         help="Number of episodes per layout during evaluation (default: 5)",
     )
+    parser.add_argument(
+        "--propose",
+        action="store_true",
+        help="Phase 6: Generate a bounded RL hyperparameter proposal (pending approval)",
+    )
+    parser.add_argument(
+        "--test-proposal",
+        type=int,
+        default=None,
+        help="Phase 6: Independently test proposal ID in an isolated sandbox",
+    )
+    parser.add_argument(
+        "--approve-proposal",
+        type=int,
+        default=None,
+        help="Phase 6: Human supervisor approval for proposal ID",
+    )
+    parser.add_argument(
+        "--reject-proposal",
+        type=int,
+        default=None,
+        help="Phase 6: Human supervisor rejection for proposal ID",
+    )
+    parser.add_argument(
+        "--list-proposals",
+        action="store_true",
+        help="Phase 6: List all saved proposals and approval statuses",
+    )
     parser.add_argument("--seed", type=int, default=None, help="Random seed")
     parser.add_argument("--db-path", type=str, default="data/genesis.db", help="SQLite DB path")
     parser.add_argument(
@@ -112,6 +140,58 @@ def main() -> None:
                 f"mean_steps={m.mean_survival_steps:.1f}, "
                 f"mean_food={m.mean_food_collected:.2f}"
             )
+        return
+
+    if (
+        args.propose
+        or args.test_proposal is not None
+        or args.approve_proposal is not None
+        or args.reject_proposal is not None
+        or args.list_proposals
+    ):
+        from genesis.self_improve import (
+            apply_approved_proposal,
+            propose_improvement,
+            test_proposal_independently,
+        )
+        from genesis.storage import ExperimentStore
+
+        store = ExperimentStore(args.db_path)
+        exp_id, _, _ = store.start_or_resume_experiment(
+            algorithm="PPO", config=WorldConfig(seed=args.seed), resume=True
+        )
+        if args.propose:
+            p = propose_improvement(store, exp_id)
+            print(
+                f"Proposed #{p.id} [{p.status}]: {p.parameter_name} "
+                f"{p.current_value} -> {p.proposed_value} ({p.rationale})"
+            )
+        if args.test_proposal is not None:
+            p = test_proposal_independently(
+                store,
+                args.test_proposal,
+                base_config=WorldConfig(seed=args.seed),
+                timesteps=512,
+                eval_episodes=2,
+            )
+            print(
+                f"Tested #{p.id} [{p.status}]: baseline_reward={p.baseline_reward:+.2f}, "
+                f"tested_reward={p.tested_reward:+.2f} (awaiting human approval)"
+            )
+        if args.approve_proposal is not None:
+            p = store.set_proposal_decision(args.approve_proposal, approved=True)
+            hp = apply_approved_proposal(store, p.id)
+            print(f"Approved #{p.id}: updated hyperparams={hp}")
+        if args.reject_proposal is not None:
+            p = store.set_proposal_decision(args.reject_proposal, approved=False)
+            print(f"Rejected #{p.id} [{p.status}]")
+        if args.list_proposals:
+            for p in store.list_proposals(exp_id):
+                print(
+                    f"  #{p.id} [{p.status}] {p.parameter_name}: "
+                    f"{p.current_value} -> {p.proposed_value} "
+                    f"(base={p.baseline_reward}, test={p.tested_reward}, human_ok={p.approved_by_human})"
+                )
         return
 
     if args.manual:

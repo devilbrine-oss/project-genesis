@@ -3,8 +3,13 @@
 from genesis.config import WorldConfig
 from genesis.env import GenesisEnv
 from genesis.eval import EvaluationReport, LayoutMetrics, run_evaluation
+from genesis.self_improve import (
+    apply_approved_proposal,
+    propose_improvement,
+    test_proposal_independently,
+)
 from genesis.sensors import CreatureSensors
-from genesis.storage import EpisodeRecord, ExperimentStore
+from genesis.storage import EpisodeRecord, ExperimentStore, ProposalRecord
 from genesis.world import GenesisWorld
 
 __all__ = [
