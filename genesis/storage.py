@@ -26,6 +26,22 @@ class EpisodeRecord:
     checkpoint_path: str | None = None
 
 
+@dataclass(frozen=True)
+class ProposalRecord:
+    """Learning-system improvement proposal awaiting independent test & human approval."""
+
+    id: int
+    experiment_id: int
+    parameter_name: str
+    current_value: str
+    proposed_value: str
+    rationale: str
+    status: str
+    baseline_reward: float | None = None
+    tested_reward: float | None = None
+    approved_by_human: bool = False
+
+
 class ExperimentStore:
     """Stores experiment configuration, episode metrics, and checkpoint paths in SQLite."""
 
@@ -66,6 +82,24 @@ class ExperimentStore:
                     final_energy REAL NOT NULL,
                     checkpoint_path TEXT,
                     created_at TEXT NOT NULL,
+                    FOREIGN KEY (experiment_id) REFERENCES experiments(id)
+                )
+                """
+            )
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS proposals (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    experiment_id INTEGER NOT NULL,
+                    created_at TEXT NOT NULL,
+                    parameter_name TEXT NOT NULL,
+                    current_value TEXT NOT NULL,
+                    proposed_value TEXT NOT NULL,
+                    rationale TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    baseline_reward REAL,
+                    tested_reward REAL,
+                    approved_by_human INTEGER NOT NULL DEFAULT 0,
                     FOREIGN KEY (experiment_id) REFERENCES experiments(id)
                 )
                 """
@@ -159,3 +193,91 @@ class ExperimentStore:
         ]
         records.reverse()
         return records
+
+    def create_proposal(
+        self,
+        experiment_id: int,
+        parameter_name: str,
+        current_value: str,
+        proposed_value: str,
+        rationale: str,
+    ) -> ProposalRecord:
+        """Store a new learning-system proposal in 'pending' state."""
+        now = datetime.now(timezone.utc).isoformat()
+        with self._connect() as conn:
+            cur = conn.execute(
+                """
+                INSERT INTO proposals (
+                    experiment_id, created_at, parameter_name,
+                    current_value, proposed_value, rationale, status, approved_by_human
+                ) VALUES (?, ?, ?, ?, ?, ?, 'pending', 0)
+                """,
+                (experiment_id, now, parameter_name, current_value, proposed_value, rationale),
+            )
+            pid = int(cur.lastrowid)
+        return self.get_proposal(pid)
+
+    def get_proposal(self, proposal_id: int) -> ProposalRecord:
+        """Fetch a single proposal by ID."""
+        with self._connect() as conn:
+            row = conn.execute(
+                """
+                SELECT id, experiment_id, parameter_name, current_value,
+                       proposed_value, rationale, status, baseline_reward,
+                       tested_reward, approved_by_human
+                FROM proposals WHERE id = ?
+                """,
+                (proposal_id,),
+            ).fetchone()
+        if row is None:
+            raise KeyError(f"Proposal {proposal_id} not found")
+        return ProposalRecord(
+            id=int(row["id"]),
+            experiment_id=int(row["experiment_id"]),
+            parameter_name=str(row["parameter_name"]),
+            current_value=str(row["current_value"]),
+            proposed_value=str(row["proposed_value"]),
+            rationale=str(row["rationale"]),
+            status=str(row["status"]),
+            baseline_reward=float(row["baseline_reward"]) if row["baseline_reward"] is not None else None,
+            tested_reward=float(row["tested_reward"]) if row["tested_reward"] is not None else None,
+            approved_by_human=bool(row["approved_by_human"]),
+        )
+
+    def list_proposals(self, experiment_id: int | None = None) -> list[ProposalRecord]:
+        """List proposals, optionally filtered by experiment_id."""
+        with self._connect() as conn:
+            if experiment_id is not None:
+                rows = conn.execute(
+                    "SELECT id FROM proposals WHERE experiment_id = ? ORDER BY id DESC",
+                    (experiment_id,),
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT id FROM proposals ORDER BY id DESC").fetchall()
+        return [self.get_proposal(int(r["id"])) for r in rows]
+
+    def record_proposal_test(
+        self, proposal_id: int, baseline_reward: float, tested_reward: float
+    ) -> ProposalRecord:
+        """Record independent test results without approving the proposal."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                UPDATE proposals
+                SET status = 'tested', baseline_reward = ?, tested_reward = ?
+                WHERE id = ?
+                """,
+                (baseline_reward, tested_reward, proposal_id),
+            )
+        return self.get_proposal(proposal_id)
+
+    def set_proposal_decision(self, proposal_id: int, approved: bool) -> ProposalRecord:
+        """Record explicit human supervisor approval or rejection."""
+        status = "approved" if approved else "rejected"
+        flag = 1 if approved else 0
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE proposals SET status = ?, approved_by_human = ? WHERE id = ?",
+                (status, flag, proposal_id),
+            )
+        return self.get_proposal(proposal_id)
