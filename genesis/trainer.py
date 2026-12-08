@@ -149,6 +149,7 @@ def train_genesis(
     checkpoint_dir: str | Path = "checkpoints",
     resume: bool = False,
     headless: bool = False,
+    hyperparams: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Train Genesis with a randomly initialized (or resumed) PPO policy."""
     cfg = config or WorldConfig()
@@ -165,15 +166,17 @@ def train_genesis(
     if resume and latest_ckpt.exists():
         model = PPO.load(latest_ckpt, env=env)
     else:
+        hp = hyperparams or {}
         # Randomly initialized neural network (no pretrained weights)
         model = PPO(
             "MlpPolicy",
             env,
-            learning_rate=3e-4,
-            n_steps=512,
+            learning_rate=float(hp.get("learning_rate", 3e-4)),
+            n_steps=int(hp.get("n_steps", 512)),
             batch_size=64,
             n_epochs=10,
-            gamma=0.99,
+            gamma=float(hp.get("gamma", 0.99)),
+            ent_coef=float(hp.get("ent_coef", 0.0)),
             policy_kwargs={"net_arch": [64, 64]},
             seed=cfg.seed,
             verbose=0,
